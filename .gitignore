@@ -1,0 +1,6 @@
+# 인증키 — 절대 커밋하지 마세요
+.env
+
+__pycache__/
+*.pyc
+.DS_Store

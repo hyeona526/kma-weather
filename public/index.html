@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘 날씨</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;800&family=Red+Hat+Text:wght@400;600&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--panel:#131f4a;--line:#24336b;--ink:#eef2ff;--mute:#a3add6;--accent:#f7e463;--cold:#3b4fd8;--cool:#4fc1c6;--hot:#e8452c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Red Hat Display","Noto Sans KR",sans-serif;font-weight:800;line-height:1.05;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+button,select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:18px 0 6px}
+header .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header h1{font-size:22px;margin-inline-end:auto}
+#sample{display:none;background:var(--accent);color:#0b1433;font-size:14px;font-weight:600;padding:8px 0}
+#sample.on{display:block}
+</style>
+<div id="sample"><div class="wrap">샘플 데이터로 보는 중입니다. .env 파일에 인증키를 넣으면 실제 기상청 예보가 표시됩니다.</div></div>
+<header><div class="wrap">
+  <h1>오늘 날씨</h1>
+  <select id="city" aria-label="지역 선택"></select>
+  <button id="locate" type="button">현재 위치</button>
+  <button id="reload" type="button" aria-label="새로고침">새로고침</button>
+</div></header>
+
+<style>
+.hero{padding:22px 0 30px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+.now{display:flex;align-items:center;gap:18px}
+.now svg{width:min(150px,30vw);height:auto;flex:none}
+.big{font-size:clamp(72px,14vw,128px);letter-spacing:-.03em}
+.cond{font-size:24px;font-weight:600;margin-top:6px}
+.place{color:var(--mute);margin-top:4px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fact{background:var(--panel);border-radius:16px;padding:14px 16px}
+.fact b{display:block;font:800 26px/1.1 "Red Hat Display","Noto Sans KR",sans-serif}
+.fact span{color:var(--mute);font-size:14px}
+#err{display:none;background:#5a1620;border:1px solid var(--hot);border-radius:14px;padding:14px 16px;margin-top:16px}
+#err.on{display:block}
+@media(max-width:720px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="hero"><div class="wrap">
+  <div>
+    <div class="now">
+      <div id="icon"></div>
+      <div><div class="big" id="temp">--°</div><div class="cond" id="cond">불러오는 중…</div></div>
+    </div>
+    <div class="place" id="place"></div>
+    <div id="err" role="alert"></div>
+  </div>
+  <div class="facts" id="facts"></div>
+</div></section>
+
+<style>
+.band{background:var(--panel);padding:26px 0}
+h2{font-size:24px;margin-bottom:14px}
+.hours{display:flex;gap:6px;padding-bottom:8px;scroll-snap-type:x proximity}
+.hr{flex:none;width:76px;text-align:center;border-radius:14px;padding:10px 4px;background:var(--bg);scroll-snap-align:start}
+.hr.day0{border-top:3px solid transparent}.hr.newday{border-top:3px solid var(--accent)}
+.hr time{font-size:13px;color:var(--mute);display:block}
+.hr svg{width:40px;height:40px;margin:4px auto;display:block}
+.hr b{font:800 20px "Red Hat Display",sans-serif;display:block}
+.pop{font-size:13px;color:var(--cool);min-height:20px}
+.chart{height:70px;margin-top:6px;position:relative}
+</style>
+<section class="band"><div class="wrap">
+  <h2>시간별 예보</h2>
+  <div class="scroll hours" id="hours" tabindex="0" aria-label="시간별 예보"></div>
+</div></section>
+
+<style>
+.days{display:grid;gap:8px;padding:26px 0}
+.drow{display:grid;grid-template-columns:5.5em 44px 4em minmax(0,1fr);gap:12px;align-items:center;background:var(--panel);border-radius:14px;padding:10px 16px}
+.drow svg{width:40px;height:40px}
+.dname b{display:block;font-weight:600}.dname span{font-size:13px;color:var(--mute)}
+.range{display:flex;align-items:center;gap:10px;font:800 18px "Red Hat Display",sans-serif}
+.track{flex:1;height:10px;border-radius:6px;background:var(--line);position:relative}
+.fill{position:absolute;top:0;bottom:0;border-radius:6px}
+.lo{color:var(--mute);width:3em;text-align:end}.hi{width:3em}
+@media(max-width:600px){.drow{grid-template-columns:4.2em 34px 2.6em minmax(0,1fr);gap:8px;padding:10px 12px}.drow svg{width:34px;height:34px}.range{gap:6px;font-size:16px}.lo,.hi{width:2.2em}.track{min-width:40px}}
+footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
+footer a{color:var(--mute)}
+</style>
+<section><div class="wrap">
+  <div class="days" id="days"><h2>날짜별 예보</h2></div>
+</div></section>
+<footer><div class="wrap" id="foot">자료: 기상청 단기예보 조회서비스 (공공데이터포털)</div></footer>
+
+<script>
+{
+const CITIES = [
+  ["서울",37.5665,126.9780],["부산",35.1796,129.0756],["인천",37.4563,126.7052],["대구",35.8714,128.6014],
+  ["대전",36.3504,127.3845],["광주",35.1595,126.8526],["울산",35.5384,129.3114],["세종",36.4800,127.2890],
+  ["수원",37.2636,127.0286],["춘천",37.8813,127.7298],["강릉",37.7519,128.8761],["청주",36.6424,127.4890],
+  ["전주",35.8242,127.1480],["포항",36.0190,129.3435],["창원",35.2279,128.6811],["제주",33.4996,126.5312]
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const SKY = {1:"맑음",3:"구름많음",4:"흐림"};
+const PTY = {1:"비",2:"비/눈",3:"눈",4:"소나기",5:"빗방울",6:"빗방울·눈날림",7:"눈날림"};
+const DIRS = ["북","북북동","북동","동북동","동","동남동","남동","남남동","남","남남서","남서","서남서","서","서북서","북서","북북서"];
+const cond = (sky, pty) => pty ? PTY[pty] || "강수" : SKY[sky] || "–";
+const dir = v => v == null ? "" : DIRS[Math.round(v / 22.5) % 16] + "풍";
+
+// 체감온도 (기상청 겨울철 식: 기온 10℃ 이하, 풍속 1.3m/s 이상)
+function feels(t, ws) {
+  if (t == null || ws == null) return null;
+  const v = ws * 3.6;
+  if (t > 10 || ws < 1.3) return t;
+  return 13.12 + 0.6215*t - 11.37*v**0.16 + 0.3965*v**0.16*t;
+}
+// 온도 → 색 (navy 배경용 스케일)
+function tcolor(t) {
+  const stops = [[-15,[59,79,216]],[0,[79,193,198]],[18,[247,228,99]],[33,[232,69,44]]];
+  if (t <= stops[0][0]) return `rgb(${stops[0][1]})`;
+  for (let i = 1; i < stops.length; i++) {
+    const [t1,c1] = stops[i], [t0,c0] = stops[i-1];
+    if (t <= t1) { const k = (t-t0)/(t1-t0); return `rgb(${c0.map((c,j)=>Math.round(c+(c1[j]-c)*k))})`; }
+  }
+  return `rgb(${stops.at(-1)[1]})`;
+}
+
+// 날씨 아이콘 (인라인 SVG)
+function icon(sky, pty, night) {
+  const sunAt = (x, y) => night
+    ? `<path d="M${x+4} ${y-16}a18 18 0 1 0 14 26A14 14 0 0 1 ${x+4} ${y-16}z" fill="#f7e463"/>`
+    : `<circle cx="${x}" cy="${y}" r="13" fill="#f7e463"/><g stroke="#f7e463" stroke-width="4" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a=>{const r=a*Math.PI/180;return `<line x1="${(x+19*Math.cos(r)).toFixed(1)}" y1="${(y+19*Math.sin(r)).toFixed(1)}" x2="${(x+25*Math.cos(r)).toFixed(1)}" y2="${(y+25*Math.sin(r)).toFixed(1)}"/>`}).join("")}</g>`;
+  const sun = sunAt(32, 28);
+  const cloud = (fill, dx=0, dy=0) => `<path transform="translate(${dx} ${dy})" d="M22 62h40a14 14 0 0 0 0-28 20 20 0 0 0-38 4 12 12 0 0 0-2 24z" fill="${fill}"/>`;
+  let g = "";
+  if (pty) g = cloud("#8c98c9", 0, -6);
+  else if (sky === 4) g = cloud("#6f7bb0", 6, -10) + cloud("#a7b1dc");
+  else if (sky === 3) g = sun + cloud("#d9def5", 4, 4);
+  else g = sunAt(40, 40);
+  const drops = n => Array.from({length:n},(_,i)=>`<line x1="${30+i*12}" y1="64" x2="${26+i*12}" y2="74" stroke="#4fc1c6" stroke-width="4" stroke-linecap="round"/>`).join("");
+  const flakes = n => Array.from({length:n},(_,i)=>`<circle cx="${30+i*12}" cy="${70-(i%2)*4}" r="3.5" fill="#fff"/>`).join("");
+  if ([1,4,5].includes(pty)) g += drops(3);
+  if ([3,7].includes(pty)) g += flakes(3);
+  if ([2,6].includes(pty)) g += drops(2) + `<circle cx="54" cy="70" r="3.5" fill="#fff"/>`;
+  return `<svg viewBox="0 0 80 80" role="img" aria-label="${esc(cond(sky, pty))}">${g}</svg>`;
+}
+const isNight = h => h < 7 || h >= 18;
+const fmtT = t => t == null ? "–" : `${Math.round(t)}°`;
+
+// 지역 선택
+$("city").innerHTML = CITIES.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join("") + `<option value="gps" hidden>현재 위치</option>`;
+let loc = {name:"서울", lat:37.5665, lon:126.9780};
+try { const s = JSON.parse(localStorage.getItem("kma-loc")); if (s && s.lat) loc = s; } catch {}
+const idx = CITIES.findIndex(c => c[0] === loc.name);
+$("city").value = idx >= 0 ? idx : "gps";
+
+$("city").addEventListener("change", e => {
+  const c = CITIES[+e.target.value]; if (!c) return;
+  setLoc({name:c[0], lat:c[1], lon:c[2]});
+});
+$("reload").addEventListener("click", () => load());
+$("locate").addEventListener("click", () => {
+  if (!navigator.geolocation) return showErr("이 브라우저는 위치 기능을 지원하지 않습니다.");
+  $("locate").textContent = "찾는 중…";
+  navigator.geolocation.getCurrentPosition(p => {
+    $("locate").textContent = "현재 위치";
+    $("city").value = "gps";
+    setLoc({name:"현재 위치", lat:+p.coords.latitude.toFixed(4), lon:+p.coords.longitude.toFixed(4)});
+  }, () => { $("locate").textContent = "현재 위치"; showErr("위치 권한이 없어 현재 위치를 찾지 못했습니다."); }, {timeout:10000});
+});
+function setLoc(l) { loc = l; try { localStorage.setItem("kma-loc", JSON.stringify(l)); } catch {} load(); }
+function showErr(m) { $("err").textContent = m; $("err").classList.toggle("on", !!m); }
+
+async function load() {
+  showErr("");
+  $("cond").textContent = "불러오는 중…";
+  try {
+    const r = await fetch(`/api/weather?lat=${loc.lat}&lon=${loc.lon}`);
+    const d = await r.json();
+    if (!r.ok || d.error) throw new Error(d.error || `HTTP ${r.status}`);
+    render(d);
+  } catch (e) {
+    $("cond").textContent = "–";
+    showErr("날씨를 불러오지 못했습니다: " + e.message);
+  }
+}
+
+function render(d) {
+  $("sample").classList.toggle("on", d.mock);
+  const c = d.current, today = d.daily[0] || {};
+  const nowH = new Date().getHours();
+  $("icon").innerHTML = icon(c.sky, c.pty, isNight(nowH));
+  $("temp").textContent = fmtT(c.tmp);
+  $("temp").style.color = c.tmp == null ? "" : tcolor(c.tmp);
+  $("cond").textContent = cond(c.sky, c.pty);
+  $("place").textContent = `${loc.name} · 격자 ${d.grid.nx}, ${d.grid.ny} · ${d.base.ncst.slice(11)} 관측`;
+
+  const fl = feels(c.tmp, c.wsd);
+  const rain = c.rn1 && c.rn1 !== "0" && c.rn1 !== "강수없음" ? `${c.rn1}mm` : "없음";
+  const facts = [
+    ["체감온도", fmtT(fl)],
+    ["최저 / 최고", `${fmtT(today.min)} / ${fmtT(today.max)}`],
+    ["습도", c.reh == null ? "–" : `${c.reh}%`],
+    ["바람", c.wsd == null ? "–" : `${dir(c.vec)} ${c.wsd}m/s`],
+    ["오늘 강수확률", today.pop == null ? "–" : `${today.pop}%`],
+    ["1시간 강수량", rain],
+  ];
+  $("facts").innerHTML = facts.map(([k,v]) => `<div class="fact"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
+
+  let prevDate = null;
+  $("hours").innerHTML = d.hourly.slice(0, 36).map((h, i) => {
+    const t = new Date(h.time), hh = t.getHours();
+    const date = h.time.slice(0, 10), newday = prevDate && date !== prevDate; prevDate = date;
+    const label = i === 0 ? "지금" : hh === 0 ? `${t.getMonth()+1}/${t.getDate()}` : `${hh}시`;
+    const pop = h.pop ? `${h.pop}%` : "";
+    return `<div class="hr ${newday ? "newday" : ""}"><time>${esc(label)}</time>${icon(h.sky, h.pty, isNight(hh))}<b style="color:${h.tmp==null?"inherit":tcolor(h.tmp)}">${esc(fmtT(h.tmp))}</b><div class="pop">${esc(pop)}</div></div>`;
+  }).join("");
+
+  const lo = Math.min(...d.daily.map(x => x.min)), hi = Math.max(...d.daily.map(x => x.max));
+  const span = Math.max(1, hi - lo);
+  const WD = ["일","월","화","수","목","금","토"];
+  $("days").innerHTML = `<h2>날짜별 예보</h2>` + d.daily.map((x, i) => {
+    const dt = new Date(x.date + "T12:00");
+    const name = i === 0 ? "오늘" : i === 1 ? "내일" : i === 2 ? "모레" : WD[dt.getDay()] + "요일";
+    const l = (x.min - lo) / span * 100, w = Math.max(4, (x.max - x.min) / span * 100);
+    return `<div class="drow"><div class="dname"><b>${esc(name)}</b><span>${dt.getMonth()+1}/${dt.getDate()} ${WD[dt.getDay()]}</span></div>${icon(x.sky, x.pty, false)}<div class="pop">${x.pop ? esc(x.pop + "%") : ""}</div><div class="range"><span class="lo">${esc(fmtT(x.min))}</span><div class="track"><div class="fill" style="left:${l}%;width:${w}%;background:linear-gradient(90deg,${tcolor(x.min)},${tcolor(x.max)})"></div></div><span class="hi">${esc(fmtT(x.max))}</span></div></div>`;
+  }).join("");
+
+  $("foot").textContent = `자료: 기상청 단기예보 조회서비스 · 초단기실황 ${d.base.ncst} · 초단기예보 ${d.base.ultra} · 단기예보 ${d.base.vilage} 발표`;
+}
+
+load();
+setInterval(load, 10 * 60 * 1000);
+}
+</script>
+</body>
+</html>
