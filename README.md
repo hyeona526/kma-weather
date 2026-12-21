@@ -24,11 +24,27 @@
 
 키가 없으면 샘플 데이터로 화면만 볼 수 있습니다 (화면 위에 노란 띠로 표시).
 
+## GitHub Pages로 배포
+
+Pages는 정적 파일만 올려 주므로, GitHub Actions가 **1시간마다** 16개 도시의 예보를 받아 JSON으로 만든 뒤 함께 배포합니다. 인증키는 Secret에만 있고, 배포되는 파일에는 들어가지 않습니다.
+
+1. Settings → Secrets and variables → Actions → New repository secret: 이름 `KMA_SERVICE_KEY`
+2. Settings → Pages → Build and deployment → Source: **GitHub Actions**
+3. Actions 탭 → "날씨 데이터 갱신 및 Pages 배포" → Run workflow (이후에는 매시 17분에 자동 실행)
+
+Pages 모드에서는 이렇게 동작합니다.
+- 지역은 `public/cities.json`의 도시만 볼 수 있습니다. 도시를 추가하려면 이 파일에 한 줄 넣으면 됩니다. 한 도시당 1시간에 3번 호출하니, 하루 한도 10,000건 안에서 약 130곳까지 넣을 수 있습니다.
+- '현재 위치'는 가장 가까운 도시를 골라 줍니다.
+- 데이터는 최대 1시간 전 것입니다. 화면에 "○분 전 업데이트"로 표시됩니다.
+
 ## 구조
 
 ```
 server.py          파이썬 서버: 기상청 API 호출, 격자 변환, 데이터 정리, 10분 캐시
-public/index.html  화면 (HTML/CSS/JS 한 파일)
+build_static.py    Pages용 정적 빌드 (도시별 JSON을 site/에 생성)
+public/index.html  화면 (HTML/CSS/JS 한 파일, 서버·Pages 두 모드 자동 인식)
+public/cities.json 도시 목록
+.github/workflows/pages.yml  1시간마다 빌드·배포
 .env               인증키 (직접 만드세요. 공유하거나 깃에 올리지 마세요)
 ```
 

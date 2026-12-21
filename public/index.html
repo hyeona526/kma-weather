@@ -100,12 +100,8 @@ footer a{color:var(--mute)}
 
 <script>
 {
-const CITIES = [
-  ["서울",37.5665,126.9780],["부산",35.1796,129.0756],["인천",37.4563,126.7052],["대구",35.8714,128.6014],
-  ["대전",36.3504,127.3845],["광주",35.1595,126.8526],["울산",35.5384,129.3114],["세종",36.4800,127.2890],
-  ["수원",37.2636,127.0286],["춘천",37.8813,127.7298],["강릉",37.7519,128.8761],["청주",36.6424,127.4890],
-  ["전주",35.8242,127.1480],["포항",36.0190,129.3435],["창원",35.2279,128.6811],["제주",33.4996,126.5312]
-];
+let CITIES = [];     // public/cities.json
+let STATIC = false;  // GitHub Pages: data/<id>.json을 읽음 / 로컬 서버: /api/weather 호출
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -156,15 +152,17 @@ const isNight = h => h < 7 || h >= 18;
 const fmtT = t => t == null ? "–" : `${Math.round(t)}°`;
 
 // 지역 선택
-$("city").innerHTML = CITIES.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join("") + `<option value="gps" hidden>현재 위치</option>`;
-let loc = {name:"서울", lat:37.5665, lon:126.9780};
-try { const s = JSON.parse(localStorage.getItem("kma-loc")); if (s && s.lat) loc = s; } catch {}
-const idx = CITIES.findIndex(c => c[0] === loc.name);
-$("city").value = idx >= 0 ? idx : "gps";
+let loc = null;
+const dist = (a, b) => { // 두 지점 사이 거리(km)
+  const R = 6371, r = Math.PI / 180, dl = (b.lat - a.lat) * r, dn = (b.lon - a.lon) * r;
+  const h = Math.sin(dl/2)**2 + Math.cos(a.lat*r) * Math.cos(b.lat*r) * Math.sin(dn/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
+const nearest = p => CITIES.reduce((best, c) => dist(p, c) < dist(p, best) ? c : best, CITIES[0]);
 
 $("city").addEventListener("change", e => {
-  const c = CITIES[+e.target.value]; if (!c) return;
-  setLoc({name:c[0], lat:c[1], lon:c[2]});
+  const c = CITIES.find(x => x.id === e.target.value); if (!c) return;
+  setLoc({id:c.id, name:c.name, lat:c.lat, lon:c.lon});
 });
 $("reload").addEventListener("click", () => load());
 $("locate").addEventListener("click", () => {
@@ -172,8 +170,15 @@ $("locate").addEventListener("click", () => {
   $("locate").textContent = "찾는 중…";
   navigator.geolocation.getCurrentPosition(p => {
     $("locate").textContent = "현재 위치";
-    $("city").value = "gps";
-    setLoc({name:"현재 위치", lat:+p.coords.latitude.toFixed(4), lon:+p.coords.longitude.toFixed(4)});
+    const here = {lat:+p.coords.latitude.toFixed(4), lon:+p.coords.longitude.toFixed(4)};
+    if (STATIC) { // 정적 모드: 미리 받아 둔 도시 중 가장 가까운 곳
+      const c = nearest(here);
+      $("city").value = c.id;
+      setLoc({id:c.id, name:`${c.name} (현재 위치에서 가장 가까운 도시)`, lat:c.lat, lon:c.lon});
+    } else {
+      $("city").value = "gps";
+      setLoc({id:"gps", name:"현재 위치", ...here});
+    }
   }, () => { $("locate").textContent = "현재 위치"; showErr("위치 권한이 없어 현재 위치를 찾지 못했습니다."); }, {timeout:10000});
 });
 function setLoc(l) { loc = l; try { localStorage.setItem("kma-loc", JSON.stringify(l)); } catch {} load(); }
@@ -183,7 +188,8 @@ async function load() {
   showErr("");
   $("cond").textContent = "불러오는 중…";
   try {
-    const r = await fetch(`/api/weather?lat=${loc.lat}&lon=${loc.lon}`);
+    const url = STATIC ? `data/${encodeURIComponent(loc.id)}.json?t=${Date.now()}` : `api/weather?lat=${loc.lat}&lon=${loc.lon}`;
+    const r = await fetch(url);
     const d = await r.json();
     if (!r.ok || d.error) throw new Error(d.error || `HTTP ${r.status}`);
     render(d);
@@ -193,15 +199,34 @@ async function load() {
   }
 }
 
+async function init() {
+  try { CITIES = await (await fetch("cities.json")).json(); }
+  catch { return showErr("cities.json을 읽지 못했습니다."); }
+  try { const m = await fetch(`data/index.json?t=${Date.now()}`); STATIC = m.ok && (await m.json()).static === true; } catch {}
+  $("city").innerHTML = CITIES.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")
+    + (STATIC ? "" : `<option value="gps" hidden>현재 위치</option>`);
+  try { const s = JSON.parse(localStorage.getItem("kma-loc")); if (s && s.lat) loc = s; } catch {}
+  if (!loc || (STATIC && !CITIES.some(c => c.id === loc.id))) { const c = CITIES[0]; loc = {id:c.id, name:c.name, lat:c.lat, lon:c.lon}; }
+  $("city").value = CITIES.some(c => c.id === loc.id) ? loc.id : "gps";
+  load();
+}
+
 function render(d) {
   $("sample").classList.toggle("on", d.mock);
+  if (d.mock && STATIC) $("sample").firstElementChild.textContent = "샘플 데이터로 보는 중입니다. 레포의 Actions Secret KMA_SERVICE_KEY를 확인하세요.";
+  const thisHour = new Date(); thisHour.setMinutes(0, 0, 0);
+  d.hourly = d.hourly.filter(h => new Date(h.time) >= thisHour); // 지난 시간은 빼기 (정적 데이터는 최대 1시간 전 것)
+  const todayStr = `${thisHour.getFullYear()}-${String(thisHour.getMonth()+1).padStart(2,"0")}-${String(thisHour.getDate()).padStart(2,"0")}`;
+  d.daily = d.daily.filter(x => x.date >= todayStr);
   const c = d.current, today = d.daily[0] || {};
   const nowH = new Date().getHours();
   $("icon").innerHTML = icon(c.sky, c.pty, isNight(nowH));
   $("temp").textContent = fmtT(c.tmp);
   $("temp").style.color = c.tmp == null ? "" : tcolor(c.tmp);
   $("cond").textContent = cond(c.sky, c.pty);
-  $("place").textContent = `${loc.name} · 격자 ${d.grid.nx}, ${d.grid.ny} · ${d.base.ncst.slice(11)} 관측`;
+  const upd = new Date(d.fetchedAt), ago = Math.round((Date.now() - upd) / 60000);
+  const agoTxt = ago < 1 ? "방금" : ago < 60 ? `${ago}분 전` : `${Math.floor(ago/60)}시간 ${ago%60}분 전`;
+  $("place").textContent = `${loc.name} · ${d.base.ncst.slice(11)} 관측 · ${agoTxt} 업데이트`;
 
   const fl = feels(c.tmp, c.wsd);
   const rain = c.rn1 && c.rn1 !== "0" && c.rn1 !== "강수없음" ? `${c.rn1}mm` : "없음";
@@ -237,8 +262,8 @@ function render(d) {
   $("foot").textContent = `자료: 기상청 단기예보 조회서비스 · 초단기실황 ${d.base.ncst} · 초단기예보 ${d.base.ultra} · 단기예보 ${d.base.vilage} 발표`;
 }
 
-load();
-setInterval(load, 10 * 60 * 1000);
+init();
+setInterval(() => loc && load(), 10 * 60 * 1000);
 }
 </script>
 </body>
