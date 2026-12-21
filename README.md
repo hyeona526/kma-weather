@@ -32,10 +32,38 @@ Pages는 정적 파일만 올려 주므로, GitHub Actions가 **1시간마다** 
 2. Settings → Pages → Build and deployment → Source: **GitHub Actions**
 3. Actions 탭 → "날씨 데이터 갱신 및 Pages 배포" → Run workflow (이후에는 매시 17분에 자동 실행)
 
-Pages 모드에서는 이렇게 동작합니다.
-- 지역은 `public/cities.json`의 도시만 볼 수 있습니다. 도시를 추가하려면 이 파일에 한 줄 넣으면 됩니다. 한 도시당 1시간에 3번 호출하니, 하루 한도 10,000건 안에서 약 130곳까지 넣을 수 있습니다.
-- '현재 위치'는 가장 가까운 도시를 골라 줍니다.
+Pages만 쓰면 이렇게 동작합니다.
+- 페이지를 열면 위치 권한을 묻고, 내 위치에서 **가장 가까운 도시**의 예보를 보여줍니다.
+- 도시는 `public/cities.json`에 한 줄씩 추가할 수 있습니다. 한 도시당 1시간에 3번 호출하니, 하루 한도 10,000건 안에서 약 130곳까지 넣을 수 있습니다.
 - 데이터는 최대 1시간 전 것입니다. 화면에 "○분 전 업데이트"로 표시됩니다.
+
+## 정확한 GPS 위치 날씨 (Cloudflare Worker, 무료)
+
+내가 있는 바로 그 자리(5km 격자)의 날씨를 보려면, 키를 안전하게 들고 기상청을 대신 불러 줄 작은 서버가 필요합니다. `worker/` 폴더가 그 역할을 하는 Cloudflare Worker입니다. 무료 플랜은 하루 10만 요청까지 됩니다.
+
+**방법 A: 대시보드에서 붙여 넣기 (설치 없음)**
+1. dash.cloudflare.com 가입 → Workers & Pages → Create → Worker → 이름 `kma-weather` → Deploy
+2. Edit code → 기존 코드를 지우고 `worker/worker.js` 내용을 붙여 넣기 → Deploy
+3. Worker의 Settings → Variables and Secrets
+   - **Secret** `KMA_SERVICE_KEY` = 인증키
+   - **Text** `ALLOWED_ORIGIN` = `https://hyeona526.github.io`
+4. 화면에 나온 주소(예: `https://kma-weather.내이름.workers.dev`)를 복사
+
+**방법 B: 터미널 (Node.js 필요)**
+```
+cd worker
+npx wrangler login
+npx wrangler secret put KMA_SERVICE_KEY
+npx wrangler deploy
+```
+
+**연결**: `public/config.json`의 `apiBase`에 Worker 주소를 넣고 푸시합니다.
+```json
+{ "apiBase": "https://kma-weather.내이름.workers.dev" }
+```
+확인: 브라우저에서 `https://kma-weather.내이름.workers.dev/api/weather?lat=37.5665&lon=126.978`을 열어 JSON이 나오면 성공입니다.
+
+Worker가 응답하지 않으면 화면이 알아서 가장 가까운 도시 예보로 대신 보여줍니다.
 
 ## 구조
 
@@ -44,6 +72,8 @@ server.py          파이썬 서버: 기상청 API 호출, 격자 변환, 데이
 build_static.py    Pages용 정적 빌드 (도시별 JSON을 site/에 생성)
 public/index.html  화면 (HTML/CSS/JS 한 파일, 서버·Pages 두 모드 자동 인식)
 public/cities.json 도시 목록
+public/config.json Worker 주소 (apiBase)
+worker/            정확한 위치 조회용 Cloudflare Worker (server.py와 같은 결과)
 .github/workflows/pages.yml  1시간마다 빌드·배포
 .env               인증키 (직접 만드세요. 공유하거나 깃에 올리지 마세요)
 ```

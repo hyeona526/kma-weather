@@ -1,0 +1,9 @@
+name = "kma-weather"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Pages 주소만 허용 (여러 개면 쉼표로)
+ALLOWED_ORIGIN = "https://hyeona526.github.io"
+
+# 인증키는 여기 적지 말고:  npx wrangler secret put KMA_SERVICE_KEY

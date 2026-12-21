@@ -5,15 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>오늘 날씨</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;800&family=Red+Hat+Text:wght@400;600&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b1433;--panel:#131f4a;--line:#24336b;--ink:#eef2ff;--mute:#a3add6;--accent:#f7e463;--cold:#3b4fd8;--cool:#4fc1c6;--hot:#e8452c}
+:root{--sky:#5ec8f2;--ink:#141414;--paper:#fffdf5;--yellow:#ffd21f;--pink:#ff7aa8;--mint:#7be0b4;--red:#ff4b3e;--blue:#2d6cf0;--cyan:#2fc4c4;--line:4px solid var(--ink);--pop:6px 6px 0 var(--ink)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-h1,h2,.big{font-family:"Red Hat Display","Noto Sans KR",sans-serif;font-weight:800;line-height:1.05;margin:0}
-.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
-button,select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
-button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body{margin:0;color:var(--ink);font:18px/1.5 "Jua","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;
+  background:radial-gradient(circle,rgba(255,255,255,.35) 2px,transparent 2.5px) 0 0/16px 16px,var(--sky)}
+h1,h2,.burst b,.sfx{font-family:"Black Han Sans","Jua",sans-serif;font-weight:400;line-height:1.05;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+.panel{background:var(--paper);border:var(--line);border-radius:6px;box-shadow:var(--pop)}
+button,select{font:inherit;font-size:17px;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer;box-shadow:3px 3px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+button:hover,select:hover{background:var(--yellow)}
+button:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+button:focus-visible,select:focus-visible{outline:3px dashed var(--red);outline-offset:3px}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -21,82 +25,104 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outlin
 <body>
 
 <style>
-header{padding:18px 0 6px}
-header .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-header h1{font-size:22px;margin-inline-end:auto}
-#sample{display:none;background:var(--accent);color:#0b1433;font-size:14px;font-weight:600;padding:8px 0}
+#sample{display:none;background:var(--ink);color:var(--yellow);font-size:15px;padding:8px 0;text-align:center}
 #sample.on{display:block}
+header{padding:20px 0 4px}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+header h1{font-size:clamp(34px,6vw,50px);color:var(--yellow);-webkit-text-stroke:2px var(--ink);text-shadow:4px 4px 0 var(--ink);transform:rotate(-3deg);margin-inline-end:auto;letter-spacing:.02em}
 </style>
-<div id="sample"><div class="wrap">샘플 데이터로 보는 중입니다. .env 파일에 인증키를 넣으면 실제 기상청 예보가 표시됩니다.</div></div>
+<div id="sample"><div class="wrap">샘플 데이터로 보는 중! .env 파일에 인증키를 넣으면 진짜 기상청 예보가 나와요.</div></div>
 <header><div class="wrap">
-  <h1>오늘 날씨</h1>
+  <h1>오늘 날씨!</h1>
   <select id="city" aria-label="지역 선택"></select>
   <button id="locate" type="button">현재 위치</button>
-  <button id="reload" type="button" aria-label="새로고침">새로고침</button>
+  <button id="reload" type="button">새로고침</button>
 </div></header>
 
 <style>
-.hero{padding:22px 0 30px}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
-.now{display:flex;align-items:center;gap:18px}
-.now svg{width:min(150px,30vw);height:auto;flex:none}
-.big{font-size:clamp(72px,14vw,128px);letter-spacing:-.03em}
-.cond{font-size:24px;font-weight:600;margin-top:6px}
-.place{color:var(--mute);margin-top:4px}
-.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.fact{background:var(--panel);border-radius:16px;padding:14px 16px}
-.fact b{display:block;font:800 26px/1.1 "Red Hat Display","Noto Sans KR",sans-serif}
-.fact span{color:var(--mute);font-size:14px}
-#err{display:none;background:#5a1620;border:1px solid var(--hot);border-radius:14px;padding:14px 16px;margin-top:16px}
+.hero{padding:18px 0 28px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+.main{position:relative;padding:22px 22px 18px;transform:rotate(-.6deg);overflow:hidden}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:6px}
+#icon svg{width:100%;max-width:230px;height:auto;display:block;margin:auto;animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(2deg)}}
+.burst{position:relative;display:grid;place-items:center;aspect-ratio:1;max-width:230px;width:100%;margin:auto}
+.burst svg{position:absolute;inset:0;width:100%;height:100%;animation:spin 18s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.burst b{position:relative;font-size:clamp(56px,10vw,92px);-webkit-text-stroke:2px var(--ink);color:#fff;text-shadow:4px 4px 0 var(--ink)}
+.sfx{position:absolute;top:12px;right:16px;font-size:clamp(26px,4.5vw,38px);color:var(--red);-webkit-text-stroke:1.5px var(--ink);text-shadow:3px 3px 0 var(--ink);transform:rotate(8deg)}
+.bubble{position:relative;margin:14px 6px 4px;background:#fff;border:3px solid var(--ink);border-radius:26px;padding:12px 18px;font-size:clamp(19px,2.6vw,23px)}
+.bubble::before{content:"";position:absolute;top:-21px;left:22%;border:11px solid transparent;border-bottom:13px solid var(--ink)}
+.bubble::after{content:"";position:absolute;top:-14px;left:calc(22% + 3px);border:8px solid transparent;border-bottom:10px solid #fff}
+.cap{display:inline-block;background:var(--yellow);border:3px solid var(--ink);padding:2px 12px;font-size:15px;margin-top:10px}
+#err{display:none;background:var(--pink);border:3px solid var(--ink);padding:10px 14px;margin-top:12px}
 #err.on{display:block}
-@media(max-width:720px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fact{padding:12px 14px;border:3px solid var(--ink);border-radius:6px;box-shadow:4px 4px 0 var(--ink)}
+.fact:nth-child(6n+1){background:var(--yellow);transform:rotate(-1.5deg)}
+.fact:nth-child(6n+2){background:var(--pink);transform:rotate(1.2deg)}
+.fact:nth-child(6n+3){background:var(--mint);transform:rotate(.8deg)}
+.fact:nth-child(6n+4){background:#fff;transform:rotate(-1deg)}
+.fact:nth-child(6n+5){background:#b9a3ff;transform:rotate(1.4deg)}
+.fact:nth-child(6n+6){background:#ffb36b;transform:rotate(-.7deg)}
+.fact span{font-size:15px}
+.fact b{display:block;font:400 28px/1.1 "Black Han Sans","Jua",sans-serif}
+@media(max-width:760px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="hero"><div class="wrap">
-  <div>
-    <div class="now">
+  <div class="panel main">
+    <div class="sfx" id="sfx"></div>
+    <div class="stage">
       <div id="icon"></div>
-      <div><div class="big" id="temp">--°</div><div class="cond" id="cond">불러오는 중…</div></div>
+      <div class="burst"><svg viewBox="0 0 200 200" aria-hidden="true"><polygon id="burstShape" fill="#ffd21f" stroke="#141414" stroke-width="5" stroke-linejoin="round"/></svg><b id="temp">--°</b></div>
     </div>
-    <div class="place" id="place"></div>
+    <div class="bubble" id="quip">불러오는 중…</div>
+    <div class="cap" id="place"></div>
     <div id="err" role="alert"></div>
   </div>
   <div class="facts" id="facts"></div>
 </div></section>
 
 <style>
-.band{background:var(--panel);padding:26px 0}
-h2{font-size:24px;margin-bottom:14px}
-.hours{display:flex;gap:6px;padding-bottom:8px;scroll-snap-type:x proximity}
-.hr{flex:none;width:76px;text-align:center;border-radius:14px;padding:10px 4px;background:var(--bg);scroll-snap-align:start}
-.hr.day0{border-top:3px solid transparent}.hr.newday{border-top:3px solid var(--accent)}
-.hr time{font-size:13px;color:var(--mute);display:block}
-.hr svg{width:40px;height:40px;margin:4px auto;display:block}
-.hr b{font:800 20px "Red Hat Display",sans-serif;display:block}
-.pop{font-size:13px;color:var(--cool);min-height:20px}
-.chart{height:70px;margin-top:6px;position:relative}
+h2{font-size:30px;display:inline-block;background:var(--paper);border:var(--line);padding:4px 14px;box-shadow:4px 4px 0 var(--ink);transform:rotate(-1.5deg);margin-bottom:16px}
+.strip{padding:8px 0 24px}
+.hours{display:flex;gap:12px;padding:4px 8px 14px 4px;scroll-snap-type:x proximity}
+.hr{flex:none;width:92px;text-align:center;background:var(--paper);border:3px solid var(--ink);border-radius:4px;box-shadow:4px 4px 0 var(--ink);padding:8px 4px 10px;scroll-snap-align:start}
+.hr:nth-child(odd){transform:rotate(-1.2deg)}.hr:nth-child(even){transform:rotate(1.2deg)}
+.hr.night{background:#2b2f6b;color:#fff}
+.hr.newday{border-color:var(--red);box-shadow:4px 4px 0 var(--red)}
+.hr time{display:inline-block;font-size:14px;background:var(--ink);color:#fff;border-radius:999px;padding:0 10px}
+.hr.night time{background:var(--yellow);color:var(--ink)}
+.hr svg{width:58px;height:58px;margin:4px auto 0;display:block}
+.hr b{display:block;font:400 26px "Black Han Sans",sans-serif}
+.drop{display:inline-block;font-size:14px;background:var(--blue);color:#fff;border:2px solid var(--ink);border-radius:10px 10px 10px 2px;padding:0 7px;min-height:22px}
+.drop:empty{visibility:hidden}
 </style>
-<section class="band"><div class="wrap">
+<section class="strip"><div class="wrap">
   <h2>시간별 예보</h2>
   <div class="scroll hours" id="hours" tabindex="0" aria-label="시간별 예보"></div>
 </div></section>
 
 <style>
-.days{display:grid;gap:8px;padding:26px 0}
-.drow{display:grid;grid-template-columns:5.5em 44px 4em minmax(0,1fr);gap:12px;align-items:center;background:var(--panel);border-radius:14px;padding:10px 16px}
-.drow svg{width:40px;height:40px}
-.dname b{display:block;font-weight:600}.dname span{font-size:13px;color:var(--mute)}
-.range{display:flex;align-items:center;gap:10px;font:800 18px "Red Hat Display",sans-serif}
-.track{flex:1;height:10px;border-radius:6px;background:var(--line);position:relative}
-.fill{position:absolute;top:0;bottom:0;border-radius:6px}
-.lo{color:var(--mute);width:3em;text-align:end}.hi{width:3em}
-@media(max-width:600px){.drow{grid-template-columns:4.2em 34px 2.6em minmax(0,1fr);gap:8px;padding:10px 12px}.drow svg{width:34px;height:34px}.range{gap:6px;font-size:16px}.lo,.hi{width:2.2em}.track{min-width:40px}}
-footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
-footer a{color:var(--mute)}
+.days{display:grid;gap:14px;padding:4px 0 26px}
+.drow{display:grid;grid-template-columns:6.5em 64px 4em minmax(0,1fr);gap:14px;align-items:center;padding:8px 18px 8px 0;overflow:hidden}
+.drow:nth-child(odd){transform:rotate(.4deg)}.drow:nth-child(even){transform:rotate(-.4deg)}
+.dname{background:var(--yellow);border-right:3px solid var(--ink);align-self:stretch;display:grid;align-content:center;padding:6px 12px;margin:-8px 0}
+.dname b{font:400 22px "Black Han Sans",sans-serif}.dname span{font-size:14px}
+.drow svg{width:60px;height:60px}
+.range{display:flex;align-items:center;gap:10px;font:400 22px "Black Han Sans",sans-serif}
+.track{flex:1;height:22px;border:3px solid var(--ink);border-radius:999px;background:#fff;position:relative;overflow:hidden}
+.fill{position:absolute;top:0;bottom:0;border-right:3px solid var(--ink);border-left:3px solid var(--ink);border-radius:999px;
+  background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 6px,transparent 6px 12px)}
+.lo{color:var(--blue);width:2.6em;text-align:end}.hi{color:var(--red);width:2.6em}
+@media(max-width:600px){.drow{grid-template-columns:4.6em 44px 3em minmax(0,1fr);gap:8px;padding-right:12px}.drow svg{width:44px;height:44px}.dname{padding:6px 8px}.dname b{font-size:18px}.range{gap:6px;font-size:18px}.lo,.hi{width:auto}.range{justify-content:flex-end}.track{display:none}.drow .drop{font-size:13px;padding:0 5px;justify-self:start}}
+footer{font-size:14px;padding:6px 0 44px}
+footer .wrap > div{display:inline-block;background:var(--paper);border:3px solid var(--ink);padding:6px 12px}
 </style>
 <section><div class="wrap">
-  <div class="days" id="days"><h2>날짜별 예보</h2></div>
+  <div class="days" id="days"></div>
 </div></section>
-<footer><div class="wrap" id="foot">자료: 기상청 단기예보 조회서비스 (공공데이터포털)</div></footer>
+<footer><div class="wrap"><div id="foot">자료: 기상청 단기예보 조회서비스 (공공데이터포털)</div></div></footer>
 
 <script>
 {
@@ -110,6 +136,7 @@ const PTY = {1:"비",2:"비/눈",3:"눈",4:"소나기",5:"빗방울",6:"빗방�
 const DIRS = ["북","북북동","북동","동북동","동","동남동","남동","남남동","남","남남서","남서","서남서","서","서북서","북서","북북서"];
 const cond = (sky, pty) => pty ? PTY[pty] || "강수" : SKY[sky] || "–";
 const dir = v => v == null ? "" : DIRS[Math.round(v / 22.5) % 16] + "풍";
+const isRain = p => [1,4,5].includes(p), isSnow = p => [3,7].includes(p), isMix = p => [2,6].includes(p);
 
 // 체감온도 (기상청 겨울철 식: 기온 10℃ 이하, 풍속 1.3m/s 이상)
 function feels(t, ws) {
@@ -118,9 +145,9 @@ function feels(t, ws) {
   if (t > 10 || ws < 1.3) return t;
   return 13.12 + 0.6215*t - 11.37*v**0.16 + 0.3965*v**0.16*t;
 }
-// 온도 → 색 (navy 배경용 스케일)
+// 온도 → 만화 팔레트 색
 function tcolor(t) {
-  const stops = [[-15,[59,79,216]],[0,[79,193,198]],[18,[247,228,99]],[33,[232,69,44]]];
+  const stops = [[-12,[45,108,240]],[0,[47,196,196]],[15,[255,210,31]],[30,[255,75,62]]];
   if (t <= stops[0][0]) return `rgb(${stops[0][1]})`;
   for (let i = 1; i < stops.length; i++) {
     const [t1,c1] = stops[i], [t0,c0] = stops[i-1];
@@ -129,72 +156,146 @@ function tcolor(t) {
   return `rgb(${stops.at(-1)[1]})`;
 }
 
-// 날씨 아이콘 (인라인 SVG)
+// 얼굴 달린 만화 날씨 캐릭터 (인라인 SVG)
+const K = "#141414";
+function face(x, y, s, mood) {
+  const e = 5*s, eyes = mood === "sleep"
+    ? `<path d="M${x-12*s} ${y}q${e} ${e} ${2*e} 0M${x+2*s} ${y}q${e} ${e} ${2*e} 0" stroke="${K}" stroke-width="${3*s}" fill="none" stroke-linecap="round"/>`
+    : `<ellipse cx="${x-8*s}" cy="${y}" rx="${3*s}" ry="${4.2*s}" fill="${K}"/><ellipse cx="${x+8*s}" cy="${y}" rx="${3*s}" ry="${4.2*s}" fill="${K}"/><circle cx="${x-7*s}" cy="${y-1.5*s}" r="${1.2*s}" fill="#fff"/><circle cx="${x+9*s}" cy="${y-1.5*s}" r="${1.2*s}" fill="#fff"/>`;
+  const my = y + 9*s, mouths = {
+    happy: `<path d="M${x-7*s} ${my}q${7*s} ${8*s} ${14*s} 0" fill="#ff5a6e" stroke="${K}" stroke-width="${2.5*s}" stroke-linejoin="round"/>`,
+    sad: `<path d="M${x-6*s} ${my+4*s}q${6*s} ${-6*s} ${12*s} 0" fill="none" stroke="${K}" stroke-width="${2.5*s}" stroke-linecap="round"/>`,
+    wow: `<ellipse cx="${x}" cy="${my+1*s}" rx="${3.5*s}" ry="${4.5*s}" fill="#ff5a6e" stroke="${K}" stroke-width="${2.5*s}"/>`,
+    meh: `<path d="M${x-6*s} ${my+1*s}h${12*s}" stroke="${K}" stroke-width="${2.5*s}" stroke-linecap="round"/>`,
+    sleep: `<path d="M${x-4*s} ${my}q${4*s} ${4*s} ${8*s} 0" fill="none" stroke="${K}" stroke-width="${2.5*s}" stroke-linecap="round"/>`,
+  };
+  const cheeks = mood === "happy" || mood === "sleep" ? `<ellipse cx="${x-14*s}" cy="${y+6*s}" rx="${4*s}" ry="${2.5*s}" fill="#ff9bb5"/><ellipse cx="${x+14*s}" cy="${y+6*s}" rx="${4*s}" ry="${2.5*s}" fill="#ff9bb5"/>` : "";
+  return cheeks + eyes + mouths[mood];
+}
+function sun(x, y, r, withFace) {
+  const rays = Array.from({length:10}, (_, i) => {
+    const a = i * Math.PI / 5, a1 = a - .17, a2 = a + .17, R1 = r + 4, R2 = r + 16;
+    return `${(x+R1*Math.cos(a1)).toFixed(1)},${(y+R1*Math.sin(a1)).toFixed(1)} ${(x+R2*Math.cos(a)).toFixed(1)},${(y+R2*Math.sin(a)).toFixed(1)} ${(x+R1*Math.cos(a2)).toFixed(1)},${(y+R1*Math.sin(a2)).toFixed(1)}`;
+  }).map(p => `<polygon points="${p}" fill="#ff9d1f" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>`).join("");
+  return rays + `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd21f" stroke="${K}" stroke-width="3.5"/>` + (withFace ? face(x, y - 2, r / 22, "happy") : "");
+}
+function moon(x, y, r, withFace) {
+  return `<path d="M${x+r*.35} ${y-r}A${r} ${r} 0 1 0 ${x+r} ${y+r*.45}A${r*.8} ${r*.8} 0 0 1 ${x+r*.35} ${y-r}z" fill="#ffe680" stroke="${K}" stroke-width="3.5" stroke-linejoin="round"/>`
+    + (withFace ? face(x - r*.25, y + r*.05, r / 30, "sleep") : "")
+    + `<path d="M${x+r*1.05} ${y-r*.9}l3 -8 3 8 8 3 -8 3 -3 8 -3 -8 -8 -3z" fill="#fff" stroke="${K}" stroke-width="2"/>`;
+}
+function cloud(dx, dy, s, fill, mood) {
+  return `<g transform="translate(${dx} ${dy}) scale(${s})"><path d="M30 92h66a24 24 0 0 0 2-48 32 32 0 0 0-60-6 26 26 0 0 0-8 54z" fill="${fill}" stroke="${K}" stroke-width="${3.5/s}" stroke-linejoin="round"/>${mood ? face(62, 66, 1, mood) : ""}</g>`;
+}
 function icon(sky, pty, night) {
-  const sunAt = (x, y) => night
-    ? `<path d="M${x+4} ${y-16}a18 18 0 1 0 14 26A14 14 0 0 1 ${x+4} ${y-16}z" fill="#f7e463"/>`
-    : `<circle cx="${x}" cy="${y}" r="13" fill="#f7e463"/><g stroke="#f7e463" stroke-width="4" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a=>{const r=a*Math.PI/180;return `<line x1="${(x+19*Math.cos(r)).toFixed(1)}" y1="${(y+19*Math.sin(r)).toFixed(1)}" x2="${(x+25*Math.cos(r)).toFixed(1)}" y2="${(y+25*Math.sin(r)).toFixed(1)}"/>`}).join("")}</g>`;
-  const sun = sunAt(32, 28);
-  const cloud = (fill, dx=0, dy=0) => `<path transform="translate(${dx} ${dy})" d="M22 62h40a14 14 0 0 0 0-28 20 20 0 0 0-38 4 12 12 0 0 0-2 24z" fill="${fill}"/>`;
   let g = "";
-  if (pty) g = cloud("#8c98c9", 0, -6);
-  else if (sky === 4) g = cloud("#6f7bb0", 6, -10) + cloud("#a7b1dc");
-  else if (sky === 3) g = sun + cloud("#d9def5", 4, 4);
-  else g = sunAt(40, 40);
-  const drops = n => Array.from({length:n},(_,i)=>`<line x1="${30+i*12}" y1="64" x2="${26+i*12}" y2="74" stroke="#4fc1c6" stroke-width="4" stroke-linecap="round"/>`).join("");
-  const flakes = n => Array.from({length:n},(_,i)=>`<circle cx="${30+i*12}" cy="${70-(i%2)*4}" r="3.5" fill="#fff"/>`).join("");
-  if ([1,4,5].includes(pty)) g += drops(3);
-  if ([3,7].includes(pty)) g += flakes(3);
-  if ([2,6].includes(pty)) g += drops(2) + `<circle cx="54" cy="70" r="3.5" fill="#fff"/>`;
-  return `<svg viewBox="0 0 80 80" role="img" aria-label="${esc(cond(sky, pty))}">${g}</svg>`;
+  const bg = night ? moon(48, 42, 26, false) : sun(46, 42, 22, false);
+  if (pty) g = cloud(2, 2, .95,isSnow(pty) ? "#fff" : "#c9d3e6", isSnow(pty) ? "wow" : "sad");
+  else if (sky === 4) g = cloud(30, -6, .7, "#a8b4cc") + cloud(4, 12, 1, "#dfe5f0", "meh");
+  else if (sky === 3) g = bg + cloud(14, 22, .9, "#fff", "happy");
+  else g = night ? moon(56, 60, 36, true) : sun(60, 60, 30, true);
+  const drop = (x, y) => `<path d="M${x} ${y}q-7 11 0 14q7-3 0-14z" fill="#2d6cf0" stroke="${K}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  const flake = (x, y) => `<circle cx="${x}" cy="${y}" r="5.5" fill="#fff" stroke="${K}" stroke-width="2.5"/>`;
+  if (isRain(pty)) g += drop(38, 100) + drop(62, 106) + drop(86, 100);
+  if (isSnow(pty)) g += flake(38, 106) + flake(62, 112) + flake(86, 106);
+  if (isMix(pty)) g += drop(42, 100) + flake(64, 110) + drop(86, 100);
+  return `<svg viewBox="0 0 124 124" role="img" aria-label="${esc(cond(sky, pty))}">${g}</svg>`;
 }
 const isNight = h => h < 7 || h >= 18;
 const fmtT = t => t == null ? "–" : `${Math.round(t)}°`;
 
+// 오늘의 한마디와 효과음
+function quip(c, fl, night) {
+  const p = c.pty, t = c.tmp ?? 15, f = fl ?? t;
+  if (isSnow(p)) return ["펑펑!", "눈이다! 눈사람 만들 사람 여기 붙어라!"];
+  if (isMix(p)) return ["질척질척", "비야 눈이야? 하늘도 아직 결정을 못 했대요."];
+  if (isRain(p)) return ["주룩주룩!", "우산 없으면 물에 빠진 생쥐 확정!"];
+  if (c.wsd >= 9) return ["휘이잉~", "모자 날아가요! 꽉 붙잡아요!"];
+  if (f <= -10) return ["덜덜덜!", "콧물이 고드름 되는 날! 목도리 꽁꽁 싸매요."];
+  if (f <= 0) return ["으슬으슬", "밖은 냉동실이에요. 핫팩 챙겼죠?"];
+  if (t >= 30) return ["지글지글", "녹는다… 녹아… 아이스크림이 필요해요."];
+  if (t >= 25) return ["후끈!", "덥다 더워! 물 많이 마셔요."];
+  if (night) return ["쿨쿨…", "하늘도 잘 준비 중. 오늘도 수고했어요!"];
+  if (c.sky === 4) return ["흐물흐물", "하늘이 오늘 기분이 별로래요."];
+  if (c.sky === 3) return ["뭉게뭉게", "구름이랑 해님이 숨바꼭질 중!"];
+  return ["쨍쨍!", "날씨 최고! 밖으로 나가 놀아요!"];
+}
+// 별 모양 터지는 배경
+$("burstShape").setAttribute("points", Array.from({length:28}, (_, i) => {
+  const a = i * Math.PI / 14, r = i % 2 ? 72 : 96;
+  return `${(100 + r*Math.cos(a)).toFixed(1)},${(100 + r*Math.sin(a)).toFixed(1)}`;
+}).join(" "));
+
 // 지역 선택
 let loc = null;
+let API = "";        // config.json의 apiBase (Cloudflare Worker 주소)
+const live = () => !!API || !STATIC;   // 정확한 좌표로 조회할 수 있는가
 const dist = (a, b) => { // 두 지점 사이 거리(km)
   const R = 6371, r = Math.PI / 180, dl = (b.lat - a.lat) * r, dn = (b.lon - a.lon) * r;
   const h = Math.sin(dl/2)**2 + Math.cos(a.lat*r) * Math.cos(b.lat*r) * Math.sin(dn/2)**2;
   return 2 * R * Math.asin(Math.sqrt(h));
 };
 const nearest = p => CITIES.reduce((best, c) => dist(p, c) < dist(p, best) ? c : best, CITIES[0]);
+const cityLoc = c => ({id:c.id, name:c.name, lat:c.lat, lon:c.lon});
 
 $("city").addEventListener("change", e => {
+  if (e.target.value === "gps") return locate(false);
   const c = CITIES.find(x => x.id === e.target.value); if (!c) return;
-  setLoc({id:c.id, name:c.name, lat:c.lat, lon:c.lon});
+  setLoc(cityLoc(c));
 });
 $("reload").addEventListener("click", () => load());
-$("locate").addEventListener("click", () => {
-  if (!navigator.geolocation) return showErr("이 브라우저는 위치 기능을 지원하지 않습니다.");
+$("locate").addEventListener("click", () => locate(false));
+
+// GPS로 현재 위치 받기. auto=true는 페이지를 열 때 자동으로 묻는 경우
+function locate(auto) {
+  if (!navigator.geolocation) { if (!auto) showErr("이 브라우저는 위치 기능을 지원하지 않아요."); return; }
   $("locate").textContent = "찾는 중…";
   navigator.geolocation.getCurrentPosition(p => {
     $("locate").textContent = "현재 위치";
     const here = {lat:+p.coords.latitude.toFixed(4), lon:+p.coords.longitude.toFixed(4)};
-    if (STATIC) { // 정적 모드: 미리 받아 둔 도시 중 가장 가까운 곳
-      const c = nearest(here);
-      $("city").value = c.id;
-      setLoc({id:c.id, name:`${c.name} (현재 위치에서 가장 가까운 도시)`, lat:c.lat, lon:c.lon});
-    } else {
-      $("city").value = "gps";
-      setLoc({id:"gps", name:"현재 위치", ...here});
-    }
-  }, () => { $("locate").textContent = "현재 위치"; showErr("위치 권한이 없어 현재 위치를 찾지 못했습니다."); }, {timeout:10000});
-});
+    const near = nearest(here);
+    $("city").value = "gps";
+    setLoc(live()
+      ? {id:"gps", name:`현재 위치 · ${near.name} 근처`, ...here, near:near.id}
+      : {...cityLoc(near), name:`${near.name} (내 위치에서 제일 가까운 도시)`, gps:true});
+  }, err => {
+    $("locate").textContent = "현재 위치";
+    if (!auto || err.code !== err.PERMISSION_DENIED) showErr(err.code === err.PERMISSION_DENIED
+      ? "위치 권한이 꺼져 있어요. 주소창 옆 자물쇠 아이콘에서 위치를 허용해 주세요."
+      : "현재 위치를 찾지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+  }, {enableHighAccuracy:false, timeout:10000, maximumAge:10 * 60 * 1000});
+}
 function setLoc(l) { loc = l; try { localStorage.setItem("kma-loc", JSON.stringify(l)); } catch {} load(); }
 function showErr(m) { $("err").textContent = m; $("err").classList.toggle("on", !!m); }
 
+async function getJSON(url) {
+  const r = await fetch(url), d = await r.json();
+  if (!r.ok || d.error) throw new Error(d.error || `HTTP ${r.status}`);
+  return d;
+}
 async function load() {
   showErr("");
-  $("cond").textContent = "불러오는 중…";
+  $("quip").textContent = "하늘한테 물어보는 중…";
+  const want = loc;
+  const gpsLive = loc.id === "gps";
   try {
-    const url = STATIC ? `data/${encodeURIComponent(loc.id)}.json?t=${Date.now()}` : `api/weather?lat=${loc.lat}&lon=${loc.lon}`;
-    const r = await fetch(url);
-    const d = await r.json();
-    if (!r.ok || d.error) throw new Error(d.error || `HTTP ${r.status}`);
-    render(d);
+    const d = gpsLive || !STATIC
+      ? await getJSON(`${API || ""}${API ? "/" : ""}api/weather?lat=${loc.lat}&lon=${loc.lon}`)
+      : await getJSON(`data/${encodeURIComponent(loc.id)}.json?t=${Date.now()}`);
+    if (want === loc) render(d);
   } catch (e) {
-    $("cond").textContent = "–";
+    // 실시간 조회가 안 되면 미리 받아 둔 가장 가까운 도시 예보로 대신 보여주기
+    if (gpsLive && STATIC) {
+      try {
+        const near = CITIES.find(c => c.id === loc.near) || nearest(loc);
+        const d = await getJSON(`data/${encodeURIComponent(near.id)}.json?t=${Date.now()}`);
+        if (want !== loc) return;
+        render(d, `${near.name} 예보 (내 위치 대신)`);
+        showErr(`내 위치 날씨를 못 받아서 가까운 ${near.name} 예보를 보여줘요. (${e.message})`);
+        return;
+      } catch {}
+    }
+    $("quip").textContent = "앗, 날씨를 못 가져왔어요!";
     showErr("날씨를 불러오지 못했습니다: " + e.message);
   }
 }
@@ -203,32 +304,37 @@ async function init() {
   try { CITIES = await (await fetch("cities.json")).json(); }
   catch { return showErr("cities.json을 읽지 못했습니다."); }
   try { const m = await fetch(`data/index.json?t=${Date.now()}`); STATIC = m.ok && (await m.json()).static === true; } catch {}
-  $("city").innerHTML = CITIES.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")
-    + (STATIC ? "" : `<option value="gps" hidden>현재 위치</option>`);
+  try { const c = await (await fetch("config.json")).json(); API = (c.apiBase || "").replace(/\/+$/, ""); } catch {}
+  $("city").innerHTML = `<option value="gps">현재 위치</option>` + CITIES.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
   try { const s = JSON.parse(localStorage.getItem("kma-loc")); if (s && s.lat) loc = s; } catch {}
-  if (!loc || (STATIC && !CITIES.some(c => c.id === loc.id))) { const c = CITIES[0]; loc = {id:c.id, name:c.name, lat:c.lat, lon:c.lon}; }
-  $("city").value = CITIES.some(c => c.id === loc.id) ? loc.id : "gps";
-  load();
+  if (loc && loc.id === "gps" && !live()) loc = {...cityLoc(nearest(loc)), gps:true};
+  if (!loc || (loc.id !== "gps" && !CITIES.some(c => c.id === loc.id))) loc = cityLoc(CITIES[0]);
+  $("city").value = loc.id === "gps" || loc.gps ? (CITIES.some(c => c.id === loc.id) && !live() ? loc.id : "gps") : loc.id;
+  load();       // 일단 마지막으로 본 곳을 먼저 보여주고
+  locate(true); // 위치 권한을 받아 현재 위치로 바꿈
 }
 
-function render(d) {
+function render(d, label) {
   $("sample").classList.toggle("on", d.mock);
-  if (d.mock && STATIC) $("sample").firstElementChild.textContent = "샘플 데이터로 보는 중입니다. 레포의 Actions Secret KMA_SERVICE_KEY를 확인하세요.";
+  if (d.mock && STATIC) $("sample").firstElementChild.textContent = "샘플 데이터로 보는 중! 레포의 Actions Secret KMA_SERVICE_KEY를 확인하세요.";
   const thisHour = new Date(); thisHour.setMinutes(0, 0, 0);
   d.hourly = d.hourly.filter(h => new Date(h.time) >= thisHour); // 지난 시간은 빼기 (정적 데이터는 최대 1시간 전 것)
   const todayStr = `${thisHour.getFullYear()}-${String(thisHour.getMonth()+1).padStart(2,"0")}-${String(thisHour.getDate()).padStart(2,"0")}`;
   d.daily = d.daily.filter(x => x.date >= todayStr);
   const c = d.current, today = d.daily[0] || {};
-  const nowH = new Date().getHours();
-  $("icon").innerHTML = icon(c.sky, c.pty, isNight(nowH));
+  const night = isNight(new Date().getHours());
+  const fl = feels(c.tmp, c.wsd);
+  const [sfx, line] = quip(c, fl, night);
+
+  $("icon").innerHTML = icon(c.sky, c.pty, night);
   $("temp").textContent = fmtT(c.tmp);
-  $("temp").style.color = c.tmp == null ? "" : tcolor(c.tmp);
-  $("cond").textContent = cond(c.sky, c.pty);
+  $("burstShape").setAttribute("fill", c.tmp == null ? "#ffd21f" : tcolor(c.tmp));
+  $("sfx").textContent = sfx;
+  $("quip").textContent = `${cond(c.sky, c.pty)}! ${line}`;
   const upd = new Date(d.fetchedAt), ago = Math.round((Date.now() - upd) / 60000);
   const agoTxt = ago < 1 ? "방금" : ago < 60 ? `${ago}분 전` : `${Math.floor(ago/60)}시간 ${ago%60}분 전`;
-  $("place").textContent = `${loc.name} · ${d.base.ncst.slice(11)} 관측 · ${agoTxt} 업데이트`;
+  $("place").textContent = `${label || loc.name} · ${d.base.ncst.slice(11)} 관측 · ${agoTxt} 업데이트`;
 
-  const fl = feels(c.tmp, c.wsd);
   const rain = c.rn1 && c.rn1 !== "0" && c.rn1 !== "강수없음" ? `${c.rn1}mm` : "없음";
   const facts = [
     ["체감온도", fmtT(fl)],
@@ -245,18 +351,17 @@ function render(d) {
     const t = new Date(h.time), hh = t.getHours();
     const date = h.time.slice(0, 10), newday = prevDate && date !== prevDate; prevDate = date;
     const label = i === 0 ? "지금" : hh === 0 ? `${t.getMonth()+1}/${t.getDate()}` : `${hh}시`;
-    const pop = h.pop ? `${h.pop}%` : "";
-    return `<div class="hr ${newday ? "newday" : ""}"><time>${esc(label)}</time>${icon(h.sky, h.pty, isNight(hh))}<b style="color:${h.tmp==null?"inherit":tcolor(h.tmp)}">${esc(fmtT(h.tmp))}</b><div class="pop">${esc(pop)}</div></div>`;
+    return `<div class="hr ${isNight(hh) ? "night" : ""} ${newday ? "newday" : ""}"><time>${esc(label)}</time>${icon(h.sky, h.pty, isNight(hh))}<b>${esc(fmtT(h.tmp))}</b><span class="drop">${h.pop ? esc(h.pop + "%") : ""}</span></div>`;
   }).join("");
 
   const lo = Math.min(...d.daily.map(x => x.min)), hi = Math.max(...d.daily.map(x => x.max));
   const span = Math.max(1, hi - lo);
   const WD = ["일","월","화","수","목","금","토"];
-  $("days").innerHTML = `<h2>날짜별 예보</h2>` + d.daily.map((x, i) => {
+  $("days").innerHTML = `<div><h2>날짜별 예보</h2></div>` + d.daily.map((x, i) => {
     const dt = new Date(x.date + "T12:00");
     const name = i === 0 ? "오늘" : i === 1 ? "내일" : i === 2 ? "모레" : WD[dt.getDay()] + "요일";
-    const l = (x.min - lo) / span * 100, w = Math.max(4, (x.max - x.min) / span * 100);
-    return `<div class="drow"><div class="dname"><b>${esc(name)}</b><span>${dt.getMonth()+1}/${dt.getDate()} ${WD[dt.getDay()]}</span></div>${icon(x.sky, x.pty, false)}<div class="pop">${x.pop ? esc(x.pop + "%") : ""}</div><div class="range"><span class="lo">${esc(fmtT(x.min))}</span><div class="track"><div class="fill" style="left:${l}%;width:${w}%;background:linear-gradient(90deg,${tcolor(x.min)},${tcolor(x.max)})"></div></div><span class="hi">${esc(fmtT(x.max))}</span></div></div>`;
+    const l = (x.min - lo) / span * 100, w = Math.max(8, (x.max - x.min) / span * 100);
+    return `<div class="panel drow"><div class="dname"><b>${esc(name)}</b><span>${dt.getMonth()+1}/${dt.getDate()} ${WD[dt.getDay()]}</span></div>${icon(x.sky, x.pty, false)}<span class="drop">${x.pop ? esc(x.pop + "%") : ""}</span><div class="range"><span class="lo">${esc(fmtT(x.min))}</span><div class="track"><div class="fill" style="left:${l}%;width:${w}%;background-color:${tcolor((x.min + x.max) / 2)}"></div></div><span class="hi">${esc(fmtT(x.max))}</span></div></div>`;
   }).join("");
 
   $("foot").textContent = `자료: 기상청 단기예보 조회서비스 · 초단기실황 ${d.base.ncst} · 초단기예보 ${d.base.ultra} · 단기예보 ${d.base.vilage} 발표`;
